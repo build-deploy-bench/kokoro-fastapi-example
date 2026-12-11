@@ -1,1 +1,1 @@
-BENCH_TOUCH = "2026-12-11-gh21-fly-docker-large-r3-074307"
+BENCH_TOUCH = "2026-12-11-gh21-vercel-docker-large-r1-074905"
