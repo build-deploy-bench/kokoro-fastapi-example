@@ -86,7 +86,10 @@ class _BenchListeningHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         if str(record.msg).startswith("Uvicorn running on"):
-            print(f"::bench::listening {time.time_ns() // 1_000_000}", flush=True)
+            # One write for the whole line: print() writes the text and the newline separately, and another log line
+            # can land between them in the provider's merged log.
+            sys.stdout.write(f"::bench::listening {time.time_ns() // 1_000_000}\n")
+            sys.stdout.flush()
 
 
 logging.getLogger("uvicorn.error").addHandler(_BenchListeningHandler())
