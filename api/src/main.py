@@ -86,9 +86,10 @@ class _BenchListeningHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         if str(record.msg).startswith("Uvicorn running on"):
+            os.environ["BENCH_LISTENING_MS"] = str(time.time_ns() // 1_000_000)
             # One write for the whole line: print() writes the text and the newline separately, and another log line
             # can land between them in the provider's merged log.
-            sys.stdout.write(f"::bench::listening {time.time_ns() // 1_000_000}\n")
+            sys.stdout.write(f"::bench::listening {os.environ['BENCH_LISTENING_MS']}\n")
             sys.stdout.flush()
 
 
@@ -238,9 +239,23 @@ RUN_ID = os.environ.get("BENCH_RUN_ID") or "unknown"
 DEPLOYMENT_ID = os.environ.get("RAILWAY_DEPLOYMENT_ID") or "unknown"
 
 
+# Workaround: Railway sometimes drops the first lines that a container prints, the markers included. The first
+# /version request comes after the app is up, and Railway keeps lines printed that late, so print both markers again
+# with their original times (docker/scripts/entrypoint.sh and _BenchListeningHandler export them). The parsers use
+# the first copy of each marker.
+_markers_reprinted = False
+
+
 @app.get("/version")
 async def version():
     """Identify the running deployment for the build-deploy benchmark."""
+    global _markers_reprinted
+    if not _markers_reprinted:
+        _markers_reprinted = True
+        for name in ("start", "listening"):
+            if ms := os.environ.get(f"BENCH_{name.upper()}_MS"):
+                sys.stdout.write(f"::bench::{name} {ms}\n")
+        sys.stdout.flush()
     return {"commit": BUILD_COMMIT, "run": RUN_ID, "deployment": DEPLOYMENT_ID}
 
 
