@@ -1,1 +1,1 @@
-BENCH_TOUCH = "2027-01-01-gh36-railway-docker-large-r1-071642"
+BENCH_TOUCH = "2027-01-01-gh36-fly-docker-large-r3-071825"
